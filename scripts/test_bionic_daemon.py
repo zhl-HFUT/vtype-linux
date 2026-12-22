@@ -170,7 +170,12 @@ def run(args):
                     engine.command("C", "OK")
                     time.sleep(args.idle_seconds)
                     engine.command("PING", "PONG")
-                    assert engine.candidates("zhongguo")[0] == (8, "中国")
+                    # 连发两批：会话若在第一批后被误回收，第二批才会卡满 2.5 秒且没有候选。
+                    engine.candidates("zhong")
+                    started = time.monotonic()
+                    assert engine.candidates("guo")[0] == (8, "中国")
+                    elapsed = time.monotonic() - started
+                    assert elapsed < 2, "second batch after idle took %.1fs" % elapsed
                     print("PASS idle %gs and subsequent input" % args.idle_seconds, flush=True)
             finally:
                 engine.close()
