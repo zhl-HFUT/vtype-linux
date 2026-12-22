@@ -247,6 +247,7 @@ def main():
             identity_path=p.STATE/'identity.json'
             stamp=identity_path.stat().st_mtime_ns
             if probe_cache.get('stamp')!=stamp:
+                if 'client' in probe_cache:probe_cache['client'].close()
                 probe_cache['client']=p.Probe(json.loads(identity_path.read_text()))
                 probe_cache['client'].timeout=1.2
                 probe_cache['stamp']=stamp

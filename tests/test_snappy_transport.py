@@ -12,6 +12,7 @@ import 官方同步探针 as p
 class Response:
     def __init__(self, data, compression='2'):
         self.data = data
+        self.status = 200
         self.headers = {'Kb-CompressionType': compression}
 
     def read(self, limit):
@@ -28,6 +29,9 @@ class Connection:
 
     def getresponse(self):
         return self.response
+
+    def close(self):
+        pass
 
 
 class SnappyTransportTest(unittest.TestCase):

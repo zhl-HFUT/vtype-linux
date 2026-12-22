@@ -15,7 +15,6 @@ import secrets
 import subprocess
 import tempfile
 import time
-import urllib.request
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.padding import PKCS7
 
@@ -136,7 +135,6 @@ class Probe:
         self.key = shared_key(identity)
         self.offset = 0
         self.task = 1
-        self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def timestamp(self):
         return int(time.time()*1000)+self.offset
@@ -148,9 +146,9 @@ class Probe:
         return self.finish(data, compression, encrypted)
 
     def send(self, path, body, headers):
-        """在持久连接上发送请求。复用的连接可能已被服务端静默关闭：仅当
-        失败发生在复用连接上时重建并重发一次（服务端关闭闲置连接时几乎必然
-        尚未处理请求）；新连接上的失败直接抛出，与原有行为一致。"""
+        """在持久连接上发送请求。复用的连接可能已被服务端静默关闭，此时重建
+        连接并重发一次；超时和新连接上的失败不重发，避免同一请求被处理两次。
+        非 200 响应按网络错误抛出，不当作业务数据解密。"""
         for attempt in (0, 1):
             reused = self.conn is not None
             try:
@@ -159,11 +157,23 @@ class Probe:
                 self.conn.request("POST", path, body, headers)
                 response = self.conn.getresponse()
                 data = response.read(2*1024*1024+1)
+                if response.status != 200:
+                    raise ConnectionError("HTTP %d" % response.status)
+                if len(data) > 2*1024*1024:
+                    self.close()   # 响应没读完，连接不能再用
                 return data, response.headers.get("Kb-CompressionType", "1")
-            except (OSError, http.client.HTTPException):
-                self.conn = None
+            except (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError):
+                self.close()
                 if not reused or attempt:
                     raise
+            except BaseException:
+                self.close()
+                raise
+
+    def close(self):
+        if self.conn is not None:
+            self.conn.close()
+            self.conn = None
 
     def prepare(self, path, plain, command=None, service_command=4814):
         """加密请求体并生成签名请求头；返回 (body, headers)。"""
