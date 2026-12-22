@@ -308,11 +308,24 @@ class Recognition:
         return response['text']
 
 
+def pw_record_supports_raw():
+    if not shutil.which('pw-record'):
+        return False
+    try:
+        result = subprocess.run(['pw-record', '--help'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return b'--raw' in result.stdout
+
+
 def recorder_command():
     override = os.environ.get('WETYPE_VOICE_RECORDER')
     if override:
         return override.split()
-    candidates = (['pw-record', '--rate', str(SAMPLE_RATE), '--channels', '1', '--format', 's16', '--latency', '20ms', '-'],
+    # 旧版 pw-record（如 Ubuntu 22.04 的 0.3.48）没有 --raw，带上会直接退出；新版需要它输出裸 PCM。
+    raw = ['--raw'] if pw_record_supports_raw() else []
+    candidates = (['pw-record', *raw, '--rate', str(SAMPLE_RATE), '--channels', '1', '--format', 's16', '--latency', '20ms', '-'],
                   ['parecord', '--raw', '--rate', str(SAMPLE_RATE), '--channels', '1', '--format', 's16le', '--latency-msec', '20'],
                   ['arecord', '-q', '-t', 'raw', '-r', str(SAMPLE_RATE), '-c', '1', '-f', 'S16_LE'])
     for command in candidates:
