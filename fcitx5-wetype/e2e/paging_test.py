@@ -598,6 +598,23 @@ check("撤销后按数字直接上屏目标候选词",
       len(commits) > before_commits and commits[-1] != first_commit,
       "commits=%s first_commit=%s" % (str(commits), first_commit))
 
+# 测试 2b: 周围文本与刚上屏的词对不上（光标已移动）时，退格照常交给应用，不撤销、不模拟删除
+forwarded = []
+bus.add_signal_receiver(lambda *args: forwarded.append(args),
+                        dbus_interface="org.fcitx.Fcitx.InputContext1", signal_name="ForwardKey", path=path)
+press("esc")
+commits.clear()
+fresh()
+press("space")
+pump(0.8)
+ic.SetSurroundingText("其他内容", 4, 4)
+pump(0.3)
+press("backspace")
+pump(0.5)
+check("周围文本对不上时退格不撤销也不误删",
+      len(commits) == 1 and len(ui_candidates) == 0 and not forwarded,
+      "candidates=%d forwarded=%d" % (len(ui_candidates), len(forwarded)))
+
 # 测试 3: 无周围文本协议支持的客户端 (如终端、Edge、Electron等) 下的降级退格撤销
 ic.SetCapability(dbus.UInt64(1 | (1 << 39))) # 移除 (1 << 6) SurroundingText
 pump(0.3)

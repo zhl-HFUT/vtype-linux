@@ -166,9 +166,17 @@ hold(c)
 assert c.commits == ["录满了", "你好世界。"], c.commits
 print("PASS 录满时长上限")
 
-# 13. 全局生效：在非微信输入法（如 keyboard-us 或英文直通）下按住语音键仍可语音输入并上屏。
+# 13. 默认只在微信拼音下生效；开启 VoiceInputGlobal 后，非微信输入法（如 keyboard-us）下也可语音输入并上屏。
 c.commits.clear()
 controller.SetCurrentIM("keyboard-us")
+pump(0.3)
+before = len(trace())
+assert not c.press(CONTROL_R, delay=0.3), "默认不应在其他输入法下接管语音键"
+c.press(CONTROL_R, delay=0.2, states=CTRL, release=True)
+assert len(trace()) == before and not c.commits, (trace()[before:], c.commits)
+controller.SetConfig("fcitx://config/addon/wetype", dbus.Dictionary(
+    {"VoiceInputKey": dbus.Dictionary({"0": "Control_R"}, signature="sv"),
+     "VoiceInputGlobal": "True"}, signature="sv"))
 pump(0.3)
 hold(c)
 assert c.commits == ["你好世界。"], c.commits

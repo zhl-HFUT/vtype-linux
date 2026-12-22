@@ -2402,6 +2402,10 @@ void WeTypeEngine::processKey(KeyEvent &event) {
                 if (elapsedSec < 10) {
                     const auto wordLength = fcitx::utf8::lengthValidated(restorableCommit_->text);
                     bool undone = false;
+                    // 客户端给出了有效的周围文本时以它为准：内容对不上说明光标已移动或文字已变，不能再盲删。
+                    const bool surroundingKnown =
+                        ic->capabilityFlags().test(CapabilityFlag::SurroundingText) &&
+                        ic->surroundingText().isValid();
                     // 1. 若客户端支持周围文本协议，通过周围文本进行精确比对与安全删除
                     if (wordLength != fcitx::utf8::INVALID_LENGTH &&
                         ic->capabilityFlags().test(CapabilityFlag::SurroundingText)) {
@@ -2425,7 +2429,7 @@ void WeTypeEngine::processKey(KeyEvent &event) {
                     }
                     // 2. 降级支持：对于无周围文本支持的客户端（如终端、Chromium/Edge、Electron/VS Code等），
                     // 若紧接在上屏后的短时间窗口（4秒）内按退格，模拟发送对应字符数的退格键擦除刚上屏内容
-                    if (!undone && elapsedSec < 4 && wordLength != fcitx::utf8::INVALID_LENGTH && wordLength > 0 && wordLength <= 32) {
+                    if (!undone && !surroundingKnown && elapsedSec < 4 && wordLength != fcitx::utf8::INVALID_LENGTH && wordLength > 0 && wordLength <= 32) {
                         for (size_t i = 0; i < wordLength; ++i) {
                             ic->forwardKey(Key(FcitxKey_BackSpace), false);
                             ic->forwardKey(Key(FcitxKey_BackSpace), true);
