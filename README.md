@@ -5,6 +5,10 @@
 
 在 Linux 上用**微信输入法**。Fcitx5 里跑的是官方 Android 引擎，候选和手机上同源；关联你的手机或 Mac 后，个人词库双向同步，云候选、常用语也都能用。
 
+**English**: VType Linux brings the WeType (微信输入法) Chinese input method to Linux as a Fcitx5 addon. It runs the official Android engine locally and adds optional features for paired devices: cloud candidates, two-way personal dictionary sync, common phrases, voice input, and clipboard sharing with your phone or Mac. It supports full pinyin, Xiaohe and Ziranma double pinyin, fuzzy pinyin, and in-line pinyin editing. Ubuntu 22.04 on x86_64 is used daily; the community has reported success on Ubuntu 26.04, Arch Linux, and NixOS.
+
+To install, ask your coding agent (Codex, Claude Code, etc.) to clone this repository and follow [AGENTS.md](AGENTS.md), or see the [installation guide](docs/安装与使用.md) (in Chinese). Issues and pull requests in English are welcome. VType Linux builds on [yu1745/wetype-ime-linux](https://github.com/yu1745/wetype-ime-linux), is licensed under GPL-3.0, and is an unofficial project not affiliated with Tencent. The engine and dictionaries are downloaded from Tencent's servers during installation and are not distributed here.
+
 ![功能一览](docs/截图/功能一览.png)
 
 ## 用 agent 安装（推荐）
